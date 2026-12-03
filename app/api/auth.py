@@ -1,4 +1,4 @@
-from app.core.dependencies import get_current_user
+
 from app.modules.models import Organization, User, UserRole
 from app.schemas import RegisterOrganization, UserOut
 
