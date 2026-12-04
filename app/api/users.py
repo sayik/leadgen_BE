@@ -5,7 +5,7 @@ from app.core.database import get_db
 from app.core.dependencies import get_current_user, require_roles
 from app.core.security import hash_password
 from app.modules.models import User, UserRole
-from app.schemas import UserCreate, UserOut
+from app.schemas.schemas import UserCreate, UserOut
 
 router = APIRouter(prefix="/users", tags=["users"])
 

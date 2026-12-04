@@ -5,7 +5,7 @@ from uuid import UUID
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
 from app.modules.models import ServiceCase, User, CaseStatus
-from app.schemas import CaseCreate, CaseUpdate, CaseOut
+from app.schemas.schemas import CaseCreate, CaseUpdate, CaseOut
 from app.api.common import ensure_customer, ensure_user, ensure_team
 
 router = APIRouter(prefix="/cases", tags=["service cases"])

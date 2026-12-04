@@ -6,7 +6,7 @@ from uuid import UUID
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
 from app.modules.models import Task, User, TaskStatus
-from app.schemas import TaskCreate, TaskUpdate, TaskOut
+from app.schemas.schemas import TaskCreate, TaskUpdate, TaskOut
 from app.api.common import ensure_customer, ensure_user, ensure_lead, ensure_case
 
 router = APIRouter(prefix="/tasks", tags=["tasks and reminders"])

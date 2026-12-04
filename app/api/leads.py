@@ -5,7 +5,7 @@ from uuid import UUID
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
 from app.modules.models import Lead, User, LeadStatus
-from app.schemas import LeadCreate, LeadUpdate, LeadOut
+from app.schemas.schemas import LeadCreate, LeadUpdate, LeadOut
 from app.api.common import ensure_customer, ensure_user, ensure_team
 
 router = APIRouter(prefix="/leads", tags=["leads"])

@@ -5,7 +5,7 @@ from uuid import UUID
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
 from app.modules.models import Transfer, User, Customer, Lead, ServiceCase
-from app.schemas import TransferCreate, TransferOut
+from app.schemas.schemas import TransferCreate, TransferOut
 from app.api.common import ensure_user, ensure_team
 
 router = APIRouter(prefix="/transfers", tags=["team transfers"])

@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
 from app.modules.models import Interaction, User
-from app.schemas import InteractionCreate, InteractionOut
+from app.schemas.schemas import InteractionCreate, InteractionOut
 from app.api.common import ensure_customer, ensure_lead, ensure_case
 
 router = APIRouter(prefix="/interactions", tags=["interactions"])

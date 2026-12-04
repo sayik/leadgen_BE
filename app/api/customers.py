@@ -6,7 +6,7 @@ import phonenumbers
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
 from app.modules.models import Customer, Contact, ContactType, User
-from app.schemas import CustomerCreate, CustomerUpdate, CustomerOut, ContactCreate, ContactOut
+from app.schemas.schemas import CustomerCreate, CustomerUpdate, CustomerOut, ContactCreate, ContactOut
 from app.api.common import ensure_user, ensure_team
 
 router = APIRouter(prefix="/customers", tags=["customers"])
