@@ -13,3 +13,5 @@ build/
 .idea/
 .vscode/
 .DS_Store
+
+mock_setup.md

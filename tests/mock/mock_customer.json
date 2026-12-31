@@ -1,0 +1,76 @@
+{
+  "leadgen_customer": [
+    {
+      "PutRequest": {
+        "Item": {
+          "PK": { "S": "CUSTOMER#550e8400-e29b-41d4-a716-446655440001" },
+          "SK": { "S": "PROFILE" },
+          "customer_id": { "S": "550e8400-e29b-41d4-a716-446655440001" },
+          "name": { "S": "Arjun Menon" },
+          "company_name": { "S": "Meridian Technologies" },
+          "phone_number": { "S": "+919000000001" },
+          "email": { "S": "arjun@example.com" },
+          "city": { "S": "Bangalore" },
+          "state": { "S": "Karnataka" },
+          "country": { "S": "India" },
+          "customer_type": { "S": "Business" },
+          "industry": { "S": "Technology" },
+          "source": { "S": "Phone" },
+          "notes": { "S": "Interested in CRM implementation." },
+          "assigned_employee_id": {
+            "S": "660e8400-e29b-41d4-a716-446655440001"
+          },
+          "status": { "L": [{ "S": "New" }] },
+          "custom_fields": { "M": {} }
+        }
+      }
+    },
+    {
+      "PutRequest": {
+        "Item": {
+          "PK": { "S": "CUSTOMER#550e8400-e29b-41d4-a716-446655440002" },
+          "SK": { "S": "PROFILE" },
+          "customer_id": { "S": "550e8400-e29b-41d4-a716-446655440002" },
+          "name": { "S": "Priya Nair" },
+          "company_name": { "S": "Horizon Holidays" },
+          "phone_number": { "S": "+919000000002" },
+          "alternate_phone": { "S": "+919000000003" },
+          "email": { "S": "priya@example.com" },
+          "city": { "S": "Kannur" },
+          "state": { "S": "Kerala" },
+          "country": { "S": "India" },
+          "customer_type": { "S": "Business" },
+          "industry": { "S": "Tourism" },
+          "source": { "S": "WhatsApp" },
+          "notes": { "S": "Waiting for a quotation." },
+          "assigned_employee_id": {
+            "S": "660e8400-e29b-41d4-a716-446655440001"
+          },
+          "status": { "L": [{ "S": "Pending" }] },
+          "custom_fields": {
+            "M": {
+              "budget": { "N": "50000" },
+              "priority": { "S": "High" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "PutRequest": {
+        "Item": {
+          "PK": { "S": "CUSTOMER#550e8400-e29b-41d4-a716-446655440003" },
+          "SK": { "S": "PROFILE" },
+          "customer_id": { "S": "550e8400-e29b-41d4-a716-446655440003" },
+          "name": { "S": "Rahul Kumar" },
+          "phone_number": { "S": "+919000000004" },
+          "country": { "S": "India" },
+          "customer_type": { "S": "Individual" },
+          "source": { "S": "Missed Call" },
+          "status": { "L": [{ "S": "New" }] },
+          "custom_fields": { "M": {} }
+        }
+      }
+    }
+  ]
+}
