@@ -18,7 +18,4 @@ async def setup_dynamodb(app: FastAPI) -> AsyncIterator[State]:
         # aws_access_key_id="local",
         # aws_secret_access_key="local",
     ) as dynamodb:
-        tables = [table.name async for table in dynamodb.tables.all()]
-
-        print("DynamoDB tables:", tables)
         yield {"dynamodb": dynamodb}

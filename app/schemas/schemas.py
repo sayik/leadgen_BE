@@ -15,6 +15,7 @@ from pydantic import (
     Field,
 )
 
+from app import exceptions as errors
 from app.constants.enum import (
     UserRole,
     CustomerStatus,
@@ -75,8 +76,15 @@ class EmployeeUpdate(BaseSchema):
 
 
 FormStatus = Literal[
-    "Closed", "Pending", "New", "Recurring", "Active", "Qualified",
-    "High value", "At risk", "Follow-up",
+    "Closed",
+    "Pending",
+    "New",
+    "Recurring",
+    "Active",
+    "Qualified",
+    "High value",
+    "At risk",
+    "Follow-up",
 ]
 
 
@@ -113,7 +121,8 @@ class CustomerCreate(BaseSchema):
         if not isinstance(data, dict):
             return data
         values = {
-            key: value for key, value in data.items()
+            key: value
+            for key, value in data.items()
             if not (isinstance(value, str) and not value.strip())
         }
         if values.get("employee") == "Unassigned":
@@ -132,9 +141,9 @@ class CustomerCreate(BaseSchema):
         try:
             number = phonenumbers.parse(value, "IN")
         except phonenumbers.NumberParseException as exc:
-            raise ValueError("Invalid phone number") from exc
+            raise errors.invalid_phone_number() from exc
         if not phonenumbers.is_possible_number(number) or number.extension:
-            raise ValueError("Enter a possible phone number without an extension")
+            raise errors.unsupported_phone_number()
         return phonenumbers.format_number(number, phonenumbers.PhoneNumberFormat.E164)
 
     @field_validator("status")
@@ -142,7 +151,7 @@ class CustomerCreate(BaseSchema):
     def validate_status(cls, values):
         unique = list(dict.fromkeys(values))
         if len(unique) > 1 and {"Closed", "Pending", "New"}.intersection(unique):
-            raise ValueError("Closed, Pending and New must each be used alone")
+            raise errors.conflicting_customer_statuses()
         return unique
 
 

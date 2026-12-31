@@ -1,12 +1,28 @@
+import logging
 from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
+from botocore.exceptions import BotoCoreError, ClientError, ConnectionError, HTTPClientError
 from types_aiobotocore_dynamodb.service_resource import DynamoDBServiceResource
 
 from app.configure.config import settings
+from app.exceptions import CustomerCreationError, CustomerStoreUnavailable
 from app.schemas.schemas import CustomerCreate, CustomerCreated
+
+
+logger = logging.getLogger(__name__)
+
+_TRANSIENT_CODES = {
+    "ProvisionedThroughputExceededException",
+    "ThrottlingException",
+    "RequestLimitExceeded",
+    "InternalServerError",
+    "ServiceUnavailable",
+    "TransactionInProgressException",
+    "TransactionConflictException",
+}
 
 
 async def create_customer(
@@ -17,12 +33,24 @@ async def create_customer(
     customer = CustomerCreated.model_construct(
         **payload.model_dump(), id=uuid4(), created_at=now, updated_at=now
     )
-    await dynamodb.meta.client.transact_write_items(
-        TransactItems=[
-            _put_if_new(_profile_item(customer)),
-            _put_if_new(_communication_item(customer)),
-        ]
-    )
+    writes = [
+        _put_if_new(_profile_item(customer)),
+        _put_if_new(_communication_item(customer)),
+    ]
+    try:
+        await dynamodb.meta.client.transact_write_items(TransactItems=writes)
+    except ClientError as exc:
+        code = exc.response.get("Error", {}).get("Code")
+        logger.error("customer_write_failed", extra={"aws_error_code": code})
+        if code in _TRANSIENT_CODES:
+            raise CustomerStoreUnavailable from exc
+        raise CustomerCreationError from exc
+    except (ConnectionError, HTTPClientError, TimeoutError) as exc:
+        logger.error("customer_store_unavailable", extra={"error_type": type(exc).__name__})
+        raise CustomerStoreUnavailable from exc
+    except BotoCoreError as exc:
+        logger.error("customer_write_failed", extra={"error_type": type(exc).__name__})
+        raise CustomerCreationError from exc
     return customer
 
 

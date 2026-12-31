@@ -1,8 +1,9 @@
 from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from uuid import UUID
+from app import exceptions as errors
 from app.configure.database import get_db
 from app.configure.dependencies import get_current_user
 from app.modules.models import Task, User, TaskStatus
@@ -13,7 +14,12 @@ router = APIRouter(prefix="/tasks", tags=["tasks and reminders"])
 
 
 @router.get("", response_model=list[TaskOut])
-async def list_tasks(status: TaskStatus | None = None, due_before: datetime | None = None, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
+async def list_tasks(
+    status: TaskStatus | None = None,
+    due_before: datetime | None = None,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
     stmt = select(Task).where(Task.organization_id == user.organization_id)
     if status:
         stmt = stmt.where(Task.status == status)
@@ -23,23 +29,36 @@ async def list_tasks(status: TaskStatus | None = None, due_before: datetime | No
 
 
 @router.post("", response_model=TaskOut, status_code=201)
-async def create_task(payload: TaskCreate, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
+async def create_task(
+    payload: TaskCreate, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)
+):
     await ensure_customer(db, user.organization_id, payload.customer_id)
     await ensure_user(db, user.organization_id, payload.owner_id)
     await ensure_lead(db, user.organization_id, payload.lead_id)
     await ensure_case(db, user.organization_id, payload.case_id)
     if payload.lead_id:
         from app.modules.models import Lead
-        lead = await db.scalar(select(Lead).where(Lead.id == payload.lead_id, Lead.organization_id == user.organization_id))
+
+        lead = await db.scalar(
+            select(Lead).where(
+                Lead.id == payload.lead_id, Lead.organization_id == user.organization_id
+            )
+        )
         if lead.customer_id != payload.customer_id:
-            raise HTTPException(422, "Lead must belong to the selected customer")
+            raise errors.lead_customer_mismatch()
     if payload.case_id:
         from app.modules.models import ServiceCase
-        case = await db.scalar(select(ServiceCase).where(ServiceCase.id == payload.case_id, ServiceCase.organization_id == user.organization_id))
+
+        case = await db.scalar(
+            select(ServiceCase).where(
+                ServiceCase.id == payload.case_id,
+                ServiceCase.organization_id == user.organization_id,
+            )
+        )
         if case.customer_id != payload.customer_id:
-            raise HTTPException(422, "Case must belong to the selected customer")
+            raise errors.case_customer_mismatch()
     if payload.lead_id and payload.case_id:
-        raise HTTPException(422, "A task can be associated with a lead or case, not both")
+        raise errors.conflicting_task_links()
     obj = Task(organization_id=user.organization_id, **payload.model_dump())
     db.add(obj)
     await db.commit()
@@ -48,10 +67,17 @@ async def create_task(payload: TaskCreate, db: AsyncSession = Depends(get_db), u
 
 
 @router.patch("/{task_id}", response_model=TaskOut)
-async def update_task(task_id: UUID, payload: TaskUpdate, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
-    obj = await db.scalar(select(Task).where(Task.id == task_id, Task.organization_id == user.organization_id))
+async def update_task(
+    task_id: UUID,
+    payload: TaskUpdate,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    obj = await db.scalar(
+        select(Task).where(Task.id == task_id, Task.organization_id == user.organization_id)
+    )
     if not obj:
-        raise HTTPException(404, "Task not found")
+        raise errors.task_not_found()
     data = payload.model_dump(exclude_unset=True)
     await ensure_user(db, user.organization_id, data.get("owner_id"))
     for key, value in data.items():

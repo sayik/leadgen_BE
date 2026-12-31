@@ -1,14 +1,19 @@
+import io
+import json
+import logging
 import unittest
 from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 from uuid import UUID
 
+from botocore.exceptions import ClientError, EndpointConnectionError, NoCredentialsError
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.api.customers import router
 from app.configure.config import settings
+from app.configure.logger import JsonFormatter, log_request
 
 
 class CreateCustomerTests(unittest.TestCase):
@@ -24,6 +29,7 @@ class CreateCustomerTests(unittest.TestCase):
             request.state.dynamodb = db
             return await call_next(request)
 
+        app.middleware("http")(log_request)
         self.client = TestClient(app)
 
     def test_form(self):
@@ -129,3 +135,62 @@ class CreateCustomerTests(unittest.TestCase):
                 response = self.client.post("/api/customers", json=data)
                 self.assertEqual(response.status_code, 422)
         self.write.assert_not_awaited()
+
+    def test_database_errors_and_private_logs(self):
+        stream = io.StringIO()
+        handler = logging.StreamHandler(stream)
+        handler.setFormatter(JsonFormatter())
+        logger = logging.getLogger("app")
+        self.addCleanup(logger.setLevel, logger.level)
+        self.addCleanup(logger.removeHandler, handler)
+        logger.addHandler(handler)
+        logger.setLevel(logging.INFO)
+        ids = set()
+        for error, expected in [
+            (EndpointConnectionError(endpoint_url="private-host"), 503),
+            (NoCredentialsError(), 500),
+            (
+                ClientError(
+                    {"Error": {"Code": "ThrottlingException", "Message": "private-message"}},
+                    "TransactWriteItems",
+                ),
+                503,
+            ),
+            (
+                ClientError(
+                    {
+                        "Error": {
+                            "Code": "TransactionCanceledException",
+                            "Message": "private-message",
+                        }
+                    },
+                    "TransactWriteItems",
+                ),
+                500,
+            ),
+        ]:
+            with self.subTest(error=type(error).__name__):
+                self.write.side_effect = error
+                response = self.client.post(
+                    "/api/customers?secret=private-query",
+                    headers={"Authorization": "Bearer private-token", "X-Request-ID": "private-id"},
+                    json={"phone": "9876543210", "name": "private-name"},
+                )
+                self.assertEqual(response.status_code, expected)
+                request_id = response.headers["X-Request-ID"]
+                self.assertNotIn(request_id, ids)
+                ids.add(request_id)
+                output = stream.getvalue()
+                self.assertNotIn("private-", output + response.text)
+                self.assertNotIn("9876543210", output + response.text)
+                records = [json.loads(line) for line in output.splitlines()]
+                self.assertEqual(len(records), 2)
+                for record in records:
+                    self.assertEqual(record["request_id"], request_id)
+                    self.assertEqual(record["route"], "/api/customers")
+                    self.assertEqual(record["endpoint"], "create_customer")
+                    self.assertTrue(record["date"])
+                self.assertTrue(records[0]["function"].endswith(".create_customer"))
+                self.assertEqual(records[1]["status_code"], expected)
+                stream.seek(0)
+                stream.truncate()

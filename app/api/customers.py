@@ -1,7 +1,11 @@
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, Request, status
 
+from app import exceptions as errors
 from app.schemas.schemas import CustomerCreate, CustomerCreated
-from app.services.customer_service import create_customer as save_customer, get_customer
+from app.services.customer_service import (
+    create_customer as save_customer,
+    get_customer,
+)
 
 
 router = APIRouter(tags=["Customers"])
@@ -10,7 +14,12 @@ router = APIRouter(tags=["Customers"])
 @router.post("/customers", response_model=CustomerCreated, status_code=status.HTTP_201_CREATED)
 @router.post("/v1/customers", response_model=CustomerCreated, status_code=status.HTTP_201_CREATED)
 async def create_customer(payload: CustomerCreate, request: Request):
-    return await save_customer(request.state.dynamodb, payload)
+    try:
+        return await save_customer(request.state.dynamodb, payload)
+    except errors.CustomerStoreUnavailable as exc:
+        raise errors.customer_service_unavailable() from exc
+    except errors.CustomerCreationError as exc:
+        raise errors.customer_creation_failed() from exc
 
 
 # @router.get(
@@ -50,10 +59,7 @@ async def customer(
     customer = await get_customer(request.state.dynamodb, customer_id)
 
     if not customer:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Customer not found",
-        )
+        raise errors.customer_not_found()
 
     # if customer.get("assigned_employee_id") != str(employee_id):
     #     raise HTTPException(

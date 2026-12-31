@@ -1,6 +1,8 @@
 from uuid import UUID
 
-from fastapi import HTTPException, Request, status
+from fastapi import Request
+
+from app import exceptions as errors
 
 
 def get_current_employee_id(request: Request) -> UUID:
@@ -18,15 +20,9 @@ def get_current_employee_id(request: Request) -> UUID:
     subject = claims.get("sub")
 
     if not subject:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Unauthenticated",
-        )
+        raise errors.unauthenticated()
 
     try:
         return UUID(subject)
     except ValueError:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid employee identity",
-        )
+        raise errors.invalid_employee_identity()
