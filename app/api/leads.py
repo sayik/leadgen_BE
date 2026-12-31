@@ -2,10 +2,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from uuid import UUID
-from app.core.database import get_db
-from app.core.dependencies import get_current_user
+from app.configure.database import get_db
+from app.configure.dependencies import get_current_user
 from app.modules.models import Lead, User, LeadStatus
-from app.schemas import LeadCreate, LeadUpdate, LeadOut
+from app.schemas.schemas import LeadCreate, LeadUpdate, LeadOut
 from app.api.common import ensure_customer, ensure_user, ensure_team
 
 router = APIRouter(prefix="/leads", tags=["leads"])
@@ -29,7 +29,7 @@ async def create_lead(payload: LeadCreate, db: AsyncSession = Depends(get_db), u
     obj = Lead(organization_id=user.organization_id, **payload.model_dump())
     db.add(obj)
     await db.flush()
-    from app.core.audit import record_audit
+    from app.configure.audit import record_audit
     record_audit(db, user, "lead.created", "lead", obj.id)
     await db.commit()
     await db.refresh(obj)

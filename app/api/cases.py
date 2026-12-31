@@ -2,10 +2,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from uuid import UUID
-from app.core.database import get_db
-from app.core.dependencies import get_current_user
+from app.configure.database import get_db
+from app.configure.dependencies import get_current_user
 from app.modules.models import ServiceCase, User, CaseStatus
-from app.schemas import CaseCreate, CaseUpdate, CaseOut
+from app.schemas.schemas import CaseCreate, CaseUpdate, CaseOut
 from app.api.common import ensure_customer, ensure_user, ensure_team
 
 router = APIRouter(prefix="/cases", tags=["service cases"])
@@ -29,7 +29,7 @@ async def create_case(payload: CaseCreate, db: AsyncSession = Depends(get_db), u
     obj = ServiceCase(organization_id=user.organization_id, **payload.model_dump())
     db.add(obj)
     await db.flush()
-    from app.core.audit import record_audit
+    from app.configure.audit import record_audit
     record_audit(db, user, "case.created", "case", obj.id)
     await db.commit()
     await db.refresh(obj)

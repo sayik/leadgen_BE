@@ -5,7 +5,7 @@ from uuid import UUID
 from app.core.database import get_db
 from app.core.dependencies import get_current_user, require_roles
 from app.modules.models import Team, TeamMember, User
-from app.schemas import TeamCreate, TeamOut, TeamMemberCreate
+from app.schemas.schemas import TeamCreate, TeamOut, TeamMemberCreate
 from app.api.common import ensure_user
 
 router = APIRouter(prefix="/teams", tags=["teams"])
