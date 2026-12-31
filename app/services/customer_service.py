@@ -1,4 +1,3 @@
-import json
 from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Any
@@ -14,36 +13,81 @@ async def create_customer(
     dynamodb: DynamoDBServiceResource, payload: CustomerCreate
 ) -> CustomerCreated:
     now = datetime.now(timezone.utc)
-    customer = CustomerCreated(**payload.model_dump(), id=uuid4(), created_at=now, updated_at=now)
-    # DynamoDB's resource serializer requires Decimal for fractional custom fields.
-    profile = json.loads(customer.model_dump_json(exclude_none=True), parse_float=Decimal)
-    pk = profile["id"]
-    communication = {"PK": pk, "SK": "COMMUNICATION"}
-    for field in (
-        "phone_number",
-        "alternate_phone",
-        "email",
-        "website",
-        "employee",
-        "assigned_employee_id",
-    ):
-        if field in profile:
-            communication[field] = profile.pop(field)
-    profile.update(PK=pk, SK="PROFILE")
-
+    # The payload is already validated. Only the server-generated fields are new.
+    customer = CustomerCreated.model_construct(
+        **payload.model_dump(), id=uuid4(), created_at=now, updated_at=now
+    )
     await dynamodb.meta.client.transact_write_items(
         TransactItems=[
-            {
-                "Put": {
-                    "TableName": settings.DYNAMODB_TABLE_CUSTOMER,
-                    "Item": item,
-                    "ConditionExpression": "attribute_not_exists(PK)",
-                }
-            }
-            for item in (profile, communication)
+            _put_if_new(_profile_item(customer)),
+            _put_if_new(_communication_item(customer)),
         ]
     )
     return customer
+
+
+def _communication_item(customer: CustomerCreated) -> dict[str, Any]:
+    item = {
+        "PK": str(customer.id),
+        "SK": "COMMUNICATION",
+        "phone_number": customer.phone_number,
+        "alternate_phone": customer.alternate_phone,
+        "email": customer.email,
+        "website": customer.website,
+        "employee": customer.employee,
+        "assigned_employee_id": (
+            str(customer.assigned_employee_id) if customer.assigned_employee_id else None
+        ),
+    }
+    return {key: value for key, value in item.items() if value is not None}
+
+
+def _profile_item(customer: CustomerCreated) -> dict[str, Any]:
+    customer_id = str(customer.id)
+    item = {
+        "PK": customer_id,
+        "SK": "PROFILE",
+        "id": customer_id,
+        "name": customer.name,
+        "company_name": customer.company_name,
+        "address": customer.address,
+        "city": customer.city,
+        "state": customer.state,
+        "postal_code": customer.postal_code,
+        "country": customer.country,
+        "customer_type": customer.customer_type,
+        "industry": customer.industry,
+        "location": customer.location,
+        "category": customer.category,
+        "source": customer.source,
+        "notes": customer.notes,
+        "status": customer.status,
+        "custom_fields": _dynamodb_numbers(customer.custom_fields),
+        "created_at": customer.created_at.isoformat().replace("+00:00", "Z"),
+        "updated_at": customer.updated_at.isoformat().replace("+00:00", "Z"),
+    }
+    return {key: value for key, value in item.items() if value is not None}
+
+
+def _dynamodb_numbers(value: Any) -> Any:
+    """DynamoDB requires Decimal for fractional numbers in nested custom fields."""
+    if isinstance(value, float):
+        return Decimal(str(value))
+    if isinstance(value, dict):
+        return {key: _dynamodb_numbers(v) for key, v in value.items()}
+    if isinstance(value, list):
+        return [_dynamodb_numbers(v) for v in value]
+    return value
+
+
+def _put_if_new(item: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "Put": {
+            "TableName": settings.DYNAMODB_TABLE_CUSTOMER,
+            "Item": item,
+            "ConditionExpression": "attribute_not_exists(PK)",
+        }
+    }
 
 
 async def get_customer(
