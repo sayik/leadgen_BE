@@ -34,5 +34,6 @@ testpaths = ["tests"]
 
 [dependency-groups]
 dev = [
+    "ty>=1.5.0",
     "types-aiobotocore[dynamodb]>=3.10.0",
 ]

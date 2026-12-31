@@ -88,6 +88,10 @@ FormStatus = Literal[
 ]
 
 
+def _default_status() -> list[FormStatus]:
+    return ["New"]
+
+
 class CustomerCreate(BaseSchema):
     model_config = ConfigDict(str_strip_whitespace=True, populate_by_name=True)
 
@@ -113,7 +117,7 @@ class CustomerCreate(BaseSchema):
     source: str | None = None
     notes: str | None = None
     custom_fields: dict[str, object] = Field(default_factory=dict)
-    status: list[FormStatus] = Field(default_factory=lambda: ["New"], min_length=1)
+    status: list[FormStatus] = Field(default_factory=_default_status, min_length=1)
 
     @model_validator(mode="before")
     @classmethod

@@ -6,6 +6,7 @@ from uuid import UUID, uuid4
 
 from botocore.exceptions import BotoCoreError, ClientError, ConnectionError, HTTPClientError
 from types_aiobotocore_dynamodb.service_resource import DynamoDBServiceResource
+from types_aiobotocore_dynamodb.type_defs import TransactWriteItemTypeDef
 
 from app.configure.config import settings
 from app.exceptions import CustomerCreationError, CustomerStoreUnavailable
@@ -108,7 +109,7 @@ def _dynamodb_numbers(value: Any) -> Any:
     return value
 
 
-def _put_if_new(item: dict[str, Any]) -> dict[str, Any]:
+def _put_if_new(item: dict[str, Any]) -> TransactWriteItemTypeDef:
     return {
         "Put": {
             "TableName": settings.DYNAMODB_TABLE_CUSTOMER,

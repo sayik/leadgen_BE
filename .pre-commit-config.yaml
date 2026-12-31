@@ -14,3 +14,10 @@ repos:
     hooks:
       - id: ruff-check
       - id: ruff-format
+  - repo: local
+    hooks:
+      - id: ty
+        name: ty check
+        entry: uv run --locked --inexact ty check
+        language: system
+        types_or: [python, pyi]

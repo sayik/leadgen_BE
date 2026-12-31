@@ -63,7 +63,9 @@ class CreateCustomerTests(unittest.TestCase):
         self.assertEqual(UUID(result["id"]).version, 4)
         self.assertEqual(result["phone"], "+919876543210")
         self.write.assert_awaited_once()
-        puts = self.write.await_args.kwargs["TransactItems"]
+        call = self.write.await_args
+        assert call is not None
+        puts = call.kwargs["TransactItems"]
         items = {}
         for operation in puts:
             put = operation["Put"]
@@ -99,7 +101,9 @@ class CreateCustomerTests(unittest.TestCase):
         result = response.json()
         for key, value in data.items():
             self.assertEqual(result[key], value)
-        writes = self.write.await_args.kwargs["TransactItems"]
+        call = self.write.await_args
+        assert call is not None
+        writes = call.kwargs["TransactItems"]
         self.assertEqual(len(writes), 2)
         items = {op["Put"]["Item"]["SK"]: op["Put"]["Item"] for op in writes}
         contacts = {
