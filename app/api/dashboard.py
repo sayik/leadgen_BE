@@ -2,8 +2,8 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.core.database import get_db
-from app.core.dependencies import get_current_user
+from app.configure.database import get_db
+from app.configure.dependencies import get_current_user
 from app.modules.models import Customer, Lead, ServiceCase, Task, LeadStatus, TaskStatus, CaseStatus, User
 
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])

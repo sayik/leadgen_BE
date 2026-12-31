@@ -1,9 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.core.database import get_db
-from app.core.dependencies import get_current_user, require_roles
-from app.core.security import hash_password
+from app.configure.database import get_db
+from app.configure.dependencies import get_current_user, require_roles
+from app.configure.security import hash_password
 from app.modules.models import User, UserRole
 from app.schemas.schemas import UserCreate, UserOut
 

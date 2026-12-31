@@ -2,8 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from uuid import UUID
-from app.core.database import get_db
-from app.core.dependencies import get_current_user
+from app.configure.database import get_db
+from app.configure.dependencies import get_current_user
 from app.modules.models import Transfer, User, Customer, Lead, ServiceCase
 from app.schemas.schemas import TransferCreate, TransferOut
 from app.api.common import ensure_user, ensure_team
@@ -48,7 +48,7 @@ async def transfer_entity(payload: TransferCreate, db: AsyncSession = Depends(ge
     )
     db.add(transfer)
     await db.flush()
-    from app.core.audit import record_audit
+    from app.configure.audit import record_audit
     record_audit(db, user, f"{payload.entity_type}.transferred", payload.entity_type, payload.entity_id,
                  {"to_team_id": str(payload.to_team_id) if payload.to_team_id else None,
                   "to_user_id": str(payload.to_user_id) if payload.to_user_id else None,
