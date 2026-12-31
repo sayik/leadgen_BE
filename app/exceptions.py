@@ -7,7 +7,11 @@ class CustomerCreationError(Exception):
     """The customer transaction could not be confirmed."""
 
 
-class CustomerStoreUnavailable(CustomerCreationError):
+class CustomerReadError(Exception):
+    """DynamoDB could not return customer data."""
+
+
+class CustomerStoreUnavailable(Exception):
     """Temporary failure communicating with DynamoDB."""
 
 
@@ -95,3 +99,11 @@ def unsupported_phone_number() -> ValueError:
 
 def conflicting_customer_statuses() -> ValueError:
     return ValueError("Closed, Pending and New must each be used alone")
+
+
+def customer_read_failed() -> HTTPException:
+    return HTTPException(500, "Could not retrieve customer data.")
+
+
+def customer_read_unavailable() -> HTTPException:
+    return HTTPException(503, "Customer data is temporarily unavailable.")

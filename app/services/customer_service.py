@@ -1,4 +1,5 @@
 import logging
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Any
@@ -9,7 +10,7 @@ from types_aiobotocore_dynamodb.service_resource import DynamoDBServiceResource
 from types_aiobotocore_dynamodb.type_defs import TransactWriteItemTypeDef
 
 from app.configure.config import settings
-from app.exceptions import CustomerCreationError, CustomerStoreUnavailable
+from app.exceptions import CustomerCreationError, CustomerReadError, CustomerStoreUnavailable
 from app.schemas.schemas import CustomerCreate, CustomerCreated
 
 
@@ -119,10 +120,51 @@ def _put_if_new(item: dict[str, Any]) -> TransactWriteItemTypeDef:
     }
 
 
+@contextmanager
+def _customer_read():
+    try:
+        yield
+    except ClientError as exc:
+        code = exc.response.get("Error", {}).get("Code")
+        logger.error("customer_read_failed", extra={"aws_error_code": code})
+        if code in _TRANSIENT_CODES:
+            raise CustomerStoreUnavailable from exc
+        raise CustomerReadError from exc
+    except (ConnectionError, HTTPClientError, TimeoutError) as exc:
+        logger.error("customer_store_unavailable", extra={"error_type": type(exc).__name__})
+        raise CustomerStoreUnavailable from exc
+    except BotoCoreError as exc:
+        logger.error("customer_read_failed", extra={"error_type": type(exc).__name__})
+        raise CustomerReadError from exc
+
+
+async def list_customer_profiles(dynamodb: DynamoDBServiceResource) -> list[dict[str, Any]]:
+    profiles = []
+    with _customer_read():
+        table = await dynamodb.Table(settings.DYNAMODB_TABLE_CUSTOMER)
+        options: dict[str, Any] = {
+            "FilterExpression": "SK = :profile",
+            "ExpressionAttributeValues": {":profile": "PROFILE"},
+        }
+        while True:
+            page = await table.scan(**options)
+            for item in page.get("Items", []):
+                profile = {k: v for k, v in item.items() if k not in ("PK", "SK")}
+                profile["id"] = item["PK"]
+                profiles.append(profile)
+
+            # Filtering can leave an empty page even when more records follow.
+            cursor = page.get("LastEvaluatedKey")
+            if not cursor:
+                return profiles
+            options["ExclusiveStartKey"] = cursor
+
+
 async def get_customer(
     dynamodb: DynamoDBServiceResource,
     customer_id: UUID | str,
 ) -> dict[str, Any] | None:
-    table = await dynamodb.Table(settings.DYNAMODB_TABLE_CUSTOMER)
-    response = await table.get_item(Key={"PK": str(customer_id), "SK": "PROFILE"})
-    return response.get("Item")
+    with _customer_read():
+        table = await dynamodb.Table(settings.DYNAMODB_TABLE_CUSTOMER)
+        response = await table.get_item(Key={"PK": str(customer_id), "SK": "PROFILE"})
+        return response.get("Item")
