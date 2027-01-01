@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.configure.config import settings
 from app.api.customers import router as customers_router
+from app.api.overview import router as overview_router
 from app.configure.logger import configure_logging, log_request
 from app.lifespan_event import manager
 
@@ -19,6 +20,7 @@ app.add_middleware(
 
 app.middleware("http")(log_request)
 app.include_router(customers_router, prefix="/api")
+app.include_router(overview_router, prefix="/api/v1")
 
 
 @app.get("/health", tags=["health"])

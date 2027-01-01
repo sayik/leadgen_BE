@@ -1,5 +1,5 @@
-from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -13,6 +13,9 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:3000"]
     default_timezone: str = "Asia/Kolkata"
 
+    ORGANIZATION_ID: str = "default"
+    LOCAL_DEMO_ADMIN: bool = False
+    SEED_LOCAL_OVERVIEW: bool = False
     AWS_REGION: str = "ap-south-1"
     DYNAMODB_TABLE_CUSTOMER: str = "leadgen_customer"
     DYNAMODB_TABLE_EMPLOYEE: str = "leadgen-employee"

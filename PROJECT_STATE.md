@@ -58,7 +58,7 @@ Phase 1 is the **manual CRM foundation**. It is not the automated telephony/noti
 - Reassignment/transfer of customer, lead, or case with transfer history.
 - Initial audit events for selected create/transfer operations.
 - Customer timeline endpoint.
-- Dashboard summary endpoint.
+- Overview summary endpoint.
 - PostgreSQL, SQLAlchemy async, Alembic, Dockerfile and Docker Compose setup.
 - Basic GitHub Actions CI workflow and starter tests.
 
@@ -136,7 +136,7 @@ All business routes are under `/api/v1`.
 | Cases | `/cases` | Service case CRUD |
 | Tasks | `/tasks` | Follow-up/reminder CRUD |
 | Transfers | `/transfers` | Reassign customer/lead/case and list history |
-| Dashboard | `/dashboard/summary` | Initial KPI counts |
+| Overview | `/api/v1/overview/summary` | Metrics, follow-ups, enquiries, pipeline and team pulse |
 
 Health endpoint: `/health`.
 

@@ -7,8 +7,11 @@ from botocore.exceptions import EndpointConnectionError, NoCredentialsError
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from app.api.access import current_viewer
 from app.api.customers import router
 from app.configure.config import settings
+from app.constants.enum import UserRole
+from app.services.access_service import Viewer
 
 
 class ListCustomerTests(unittest.TestCase):
@@ -16,6 +19,8 @@ class ListCustomerTests(unittest.TestCase):
         self.table = AsyncMock()
         self.db = SimpleNamespace(Table=AsyncMock(return_value=self.table))
         app = FastAPI()
+        self.viewer = Viewer(uuid4(), UserRole.admin, settings.ORGANIZATION_ID)
+        app.dependency_overrides[current_viewer] = lambda: self.viewer
         app.include_router(router, prefix="/api")
 
         @app.middleware("http")
@@ -49,7 +54,7 @@ class ListCustomerTests(unittest.TestCase):
         self.table.get_item.return_value = {"Item": record}
         lookup = self.client.get("/api/v1/customers/" + response.json()[1]["id"])
         self.assertEqual(lookup.json(), record)
-        self.table.get_item.assert_awaited_once_with(Key=key)
+        self.table.get_item.assert_awaited_once_with(Key=key, ConsistentRead=True)
 
     def test_empty_and_missing(self):
         self.table.scan.return_value = {"Items": []}

@@ -107,3 +107,35 @@ def customer_read_failed() -> HTTPException:
 
 def customer_read_unavailable() -> HTTPException:
     return HTTPException(503, "Customer data is temporarily unavailable.")
+
+
+class OverviewError(Exception):
+    """The overview could not be loaded or updated."""
+
+
+class FollowUpConflict(OverviewError):
+    """The follow-up no longer exists or is no longer open."""
+
+
+def overview_unavailable() -> HTTPException:
+    return HTTPException(503, "Overview data is temporarily unavailable.")
+
+
+def follow_up_conflict() -> HTTPException:
+    return HTTPException(409, "This follow-up is no longer open. Refresh the overview.")
+
+
+def employee_access_denied() -> HTTPException:
+    return HTTPException(403, "Employee access denied")
+
+
+def employee_store_unavailable() -> HTTPException:
+    return HTTPException(503, "Employee access is temporarily unavailable")
+
+
+class AssignmentDenied(Exception):
+    """The requested customer assignment is outside the caller's scope."""
+
+
+class EmployeeStoreError(Exception):
+    """Unable to load the authoritative employee profile."""

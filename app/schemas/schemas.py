@@ -1,32 +1,31 @@
 # app/schemas.py
 
-from typing import Generic, Literal, TypeVar
 from datetime import datetime
 from decimal import Decimal
+from typing import Generic, Literal, TypeVar
 from uuid import UUID
 
 import phonenumbers
 from pydantic import (
-    model_validator,
-    field_validator,
     BaseModel,
     ConfigDict,
     EmailStr,
     Field,
+    field_validator,
+    model_validator,
 )
 
 from app import exceptions as errors
 from app.constants.enum import (
-    UserRole,
     CustomerStatus,
-    LeadStatus,
-    LeadPriority,
+    FollowUpStatus,
     InteractionChannel,
     InteractionDirection,
-    FollowUpStatus,
+    LeadPriority,
+    LeadStatus,
     QuotationStatus,
+    UserRole,
 )
-
 
 T = TypeVar("T")
 
@@ -93,6 +92,7 @@ def _default_status() -> list[FormStatus]:
 
 
 class CustomerCreate(BaseSchema):
+    priority: LeadPriority = LeadPriority.normal
     model_config = ConfigDict(str_strip_whitespace=True, populate_by_name=True)
 
     name: str = Field(default="Unknown caller", min_length=1, max_length=200)
@@ -112,6 +112,7 @@ class CustomerCreate(BaseSchema):
     industry: str | None = None
     employee: str | None = None
     assigned_employee_id: UUID | None = None
+    assigned_team_id: str | None = Field(None, min_length=1, max_length=128)
     location: str | None = None
     category: str | None = None
     source: str | None = None

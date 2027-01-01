@@ -19,7 +19,7 @@ def get_current_employee_id(request: Request) -> UUID:
 
     subject = claims.get("sub")
 
-    if not subject:
+    if not isinstance(subject, str) or not subject:
         raise errors.unauthenticated()
 
     try:

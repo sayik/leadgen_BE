@@ -5,15 +5,18 @@ import unittest
 from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from botocore.exceptions import ClientError, EndpointConnectionError, NoCredentialsError
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from app.api.access import current_viewer
 from app.api.customers import router
 from app.configure.config import settings
 from app.configure.logger import JsonFormatter, log_request
+from app.constants.enum import UserRole
+from app.services.access_service import Viewer
 
 
 class CreateCustomerTests(unittest.TestCase):
@@ -22,6 +25,8 @@ class CreateCustomerTests(unittest.TestCase):
         client = SimpleNamespace(transact_write_items=self.write)
         db = SimpleNamespace(meta=SimpleNamespace(client=client))
         app = FastAPI()
+        self.viewer = Viewer(uuid4(), UserRole.admin, settings.ORGANIZATION_ID)
+        app.dependency_overrides[current_viewer] = lambda: self.viewer
         app.include_router(router, prefix="/api")
 
         @app.middleware("http")
@@ -114,11 +119,17 @@ class CreateCustomerTests(unittest.TestCase):
             "employee": data["employee"],
             "assigned_employee_id": employee_id,
         }
+        for kind in ("PROFILE", "COMMUNICATION"):
+            self.assertEqual(items[kind].pop("OverviewPK"), kind)
+            self.assertTrue(items[kind].pop("OverviewSK").startswith("2#"))
+        self.assertEqual(items["COMMUNICATION"].pop("priority"), "normal")
+        self.assertTrue(items["COMMUNICATION"].pop("created_at"))
         self.assertEqual(
             items["COMMUNICATION"],
             {
                 "PK": result["id"],
                 "SK": "COMMUNICATION",
+                "organization_id": settings.ORGANIZATION_ID,
                 **contacts,
             },
         )
@@ -194,7 +205,7 @@ class CreateCustomerTests(unittest.TestCase):
                     self.assertEqual(record["route"], "/api/customers")
                     self.assertEqual(record["endpoint"], "create_customer")
                     self.assertTrue(record["date"])
-                self.assertTrue(records[0]["function"].endswith(".create_customer"))
+                self.assertTrue(records[0]["function"].endswith(".insert_customer"))
                 self.assertEqual(records[1]["status_code"], expected)
                 stream.seek(0)
                 stream.truncate()
